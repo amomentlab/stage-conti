@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>무대 콘티 — 배우를 세우고 찍어서 스토리보드로</title>
+<meta name="description" content="대본을 올리면 씬을 나눠 주고, 무대 위에 배우를 세워 구도를 직접 잡아 찍으면 스토리보드가 됩니다.">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
+</head>
+<body>
+<header id="top">
+  <div class="brand">무대 콘티</div>
+  <input id="title" placeholder="작품 제목" autocomplete="off">
+  <input id="author" placeholder="작성자" autocomplete="off">
+  <div class="sp"></div>
+  <button id="bScript" class="hl">대본 올리기</button>
+  <button id="bUndo" title="되돌리기 (⌘Z)">되돌리기</button>
+  <button id="bBoard">보드 보기</button>
+  <div class="menu"><button id="bShare">공유·저장 ▾</button>
+    <div class="pop" id="shareMenu" hidden>
+      <button data-a="link">공유 링크 복사</button>
+      <button data-a="save">파일로 저장 (.json)</button>
+      <button data-a="open">파일 열기</button>
+      <button data-a="new">새 콘티 시작</button>
+    </div></div>
+  <button id="bHelp" title="사용법">?</button>
+</header>
+
+<main id="app">
+  <aside id="left">
+    <section id="scriptBox" hidden>
+      <h3>이 컷의 대본 <span id="scriptTitle"></span></h3>
+      <div id="scriptCast"></div>
+      <pre id="scriptText"></pre>
+    </section>
+    <section>
+      <h3>배우 세우기</h3>
+      <div id="addBtns" class="grid2"></div>
+    </section>
+    <section>
+      <h3>오브제 놓기</h3>
+      <div id="propBtns" class="grid3"></div>
+      <button class="wide" id="physAll" style="margin-top:6px">🧱 물리 적용 (전체 떨어뜨려 보기)</button>
+    </section>
+    <section>
+      <h3>공간</h3>
+      <div class="row seg"><button data-kind="stage">극장 무대</button><button data-kind="room">연습실</button></div>
+      <p class="hint2">줄자로 잰 값을 그대로 넣으세요 (m, 소수 둘째 자리까지)</p>
+      <div class="dims">
+        <label>너비 <input type="number" data-st="w" min="1" max="40" step="0.01" inputmode="decimal"> m</label>
+        <label>깊이 <input type="number" data-st="d" min="1" max="40" step="0.01" inputmode="decimal"> m</label>
+        <label class="only-room">천장 <input type="number" data-st="ch" min="2" max="15" step="0.01" inputmode="decimal"> m</label>
+      </div>
+      <div class="area" id="stArea"></div>
+      <div class="only-stage">
+        <label class="sl">뒷막 <select data-st="back"><option value="black">검정 막</option><option value="white">흰 호리존트</option><option value="sky">하늘색</option><option value="red">붉은 막</option></select></label>
+        <label class="ck"><input type="checkbox" data-st="legs"> 옆 막(다리막)</label>
+      </div>
+      <div class="only-room">
+        <label class="sl">바닥 <select data-st="floor"><option value="wood">나무 마루</option><option value="black">검정 댄스 플로어</option><option value="grey">회색 장판</option><option value="white">흰 바닥</option></select></label>
+        <label class="ck"><input type="checkbox" data-st="mirror"> 뒤쪽 벽이 거울</label>
+        <label class="ck"><input type="checkbox" data-st="tape"> 공연할 무대 크기를 바닥에 테이핑</label>
+        <div class="dims only-tape">
+          <label>무대 너비 <input type="number" data-st="tw" min="1" max="40" step="0.01" inputmode="decimal"> m</label>
+          <label>무대 깊이 <input type="number" data-st="td" min="1" max="40" step="0.01" inputmode="decimal"> m</label>
+        </div>
+      </div>
+      <label class="ck"><input type="checkbox" data-st="zones"> 무대 구역 표시 (상수·하수)</label>
+    </section>
+    <section>
+      <h3>조명 분위기</h3>
+      <div id="lightBtns" class="grid2"></div>
+    </section>
+  </aside>
+
+  <section id="center">
+    <div id="viewWrap"><div id="view"><canvas id="ink"></canvas><div id="labels"></div><div id="loading">배우를 불러오는 중…</div><div id="flash"></div></div></div>
+    <div id="camBar">
+      <div class="grp"><span class="lb">시점</span><span id="camBtns"></span></div>
+      <span class="wasd" title="W·A·S·D 걷기 · R·F 위아래 · ←→↑↓ 고개 · Shift 빠르게">⌨ WASD 걷기</span>
+      <label class="sl lens">렌즈 <input type="range" id="lens" min="16" max="135" step="1"><b id="lensV"></b></label>
+    </div>
+    <div id="camBar2">
+      <div class="grp"><span class="lb">그리기</span>
+        <button data-tool="none" class="on" title="그리기 끄기 (배우를 끌어서 옮기기)">끄기</button>
+        <button data-tool="arrow" title="끌어서 동선 화살표">↗ 화살표</button>
+        <button data-tool="pen" title="자유롭게 긋기">✎ 펜</button>
+        <span id="inkCols"></span>
+        <button id="inkUndo" title="마지막 선 지우기">↶</button>
+        <button id="inkClear" title="선 모두 지우기">지우기</button>
+      </div>
+      <label class="ck"><input type="checkbox" id="names"> 이름표</label>
+      <div class="sp"></div>
+      <button id="bPlay" class="ghost" title="앞에 찍은 컷 자리에서 지금 자리로 배우가 움직이는 걸 보여줘요">▶ 앞 컷에서 이동</button><button id="bRetake" class="ghost" hidden>이 컷 다시 찍기</button>
+      <button id="bSnap" class="snap">📷 컷 찍기</button>
+    </div>
+  </section>
+
+  <aside id="right">
+    <div id="layers"><div class="lyh"><b>레이어</b><span id="layN"></span><div class="sp"></div><button id="allActors" title="배우를 모두 골라 대형 잡기 (Shift+누르기로 하나씩 더하기)">배우 모두</button><button id="clearAll" title="배우·오브제·그림 모두 지우기 (되돌리기 가능)">전체 클리어</button></div><div id="layList"></div></div>
+    <div id="panel"></div></aside>
+</main>
+
+<footer id="strip"><div id="cuts"></div></footer>
+
+<div id="board" hidden>
+  <div class="bbar">
+    <div class="seg2"><button data-bmode="board">스토리보드</button><button data-bmode="doc">그림 대본 (씬마다 사진 + 대본)</button><button data-bmode="plan">평면도·위치표</button></div>
+    <label id="bColsL">한 줄에 <select id="bCols"><option>2</option><option selected>3</option><option>4</option></select> 컷</label>
+    <div class="sp"></div>
+    <button id="bPrint">인쇄 · PDF</button>
+    <button id="bPng">이미지로 저장</button>
+    <button id="bClose">닫기</button>
+  </div>
+  <div id="sheet"></div>
+</div>
+
+<div id="importer" class="modal" hidden>
+  <div class="box">
+    <h2>대본 올리기</h2>
+    <p class="sub">hwp · hwpx · docx · pdf · txt 대본을 올리면 씬마다 빈 컷을 만들어 둡니다. 구도와 동선은 직접 잡으세요.<br>파일은 이 브라우저 안에서만 읽고 어디로도 보내지 않습니다.</p>
+    <label id="drop" class="drop"><input type="file" id="scriptIn" accept=".hwp,.hwpx,.docx,.pdf,.txt,.md" hidden><span>대본 파일을 여기에 끌어 놓거나 눌러서 고르세요</span></label>
+    <div id="impMsg"></div>
+    <div id="impList"></div>
+    <div class="row end"><label class="ck"><input type="checkbox" id="impReplace"> 지금 컷을 모두 지우고 새로 만들기</label><div class="sp"></div><button id="impCancel">닫기</button><button id="impOk" class="snap" disabled>컷 만들기</button></div>
+  </div>
+</div>
+
+<div id="help" class="modal" hidden>
+  <div class="box">
+    <h2>무대 콘티 사용법</h2>
+    <ol>
+      <li><b>대본 올리기</b> — 대본 파일을 올리면 씬마다 빈 컷이 아래 줄에 생깁니다. 대본 없이 바로 시작해도 됩니다.</li>
+      <li><b>공간 잡기</b> — «연습실»을 고르고 줄자로 잰 너비·깊이·천장 높이를 넣습니다. 공연할 무대 크기를 바닥에 테이핑해 둘 수도 있어요.</li>
+      <li><b>카메라 걷기</b> — <b>W·A·S·D</b>로 앞뒤·옆으로 걷고, <b>R·F</b>로 위아래, <b>←→</b>로 고개를 돌리고 <b>↑↓</b>로 올려·내려봐요. <b>Shift</b>를 같이 누르면 빨라요.</li>
+      <li><b>그림 대본</b> — «보드 보기 → 그림 대본»을 누르면 씬마다 S#번호와 그 씬에서 찍은 사진 1~3장이 대본 위에 붙어요. 사진을 누르면 빠지고, «PDF 저장»으로 A4 대본을 뽑습니다.</li>
+      <li><b>배우·오브제 놓기</b> — 왼쪽에서 추가하고, 화면에서 <b>끌어서</b> 옮깁니다. 오른쪽 칸에서 자세·방향·고개·나이·의상(셔츠·한복)·덧입기·머리·손 소도구를 고릅니다.</li>
+      <li><b>구도 잡기</b> — 시점 버튼이나 마우스(끌기 회전 · 휠 확대 · 오른쪽 끌기 이동)로 카메라를 맞추고 렌즈를 고릅니다.</li>
+      <li><b>동선 그리기</b> — «↗ 화살표»를 켜고 바닥에 끌면 화살표가 무대 바닥에 붙습니다(시점을 바꿔도 따라와요).</li>
+      <li><b>여러 명·대형</b> — <b>Shift+누르기</b>(또는 레이어 «배우 모두»)로 여러 배우를 고르면 같이 끌리고, 오른쪽에서 원·줄·대각선 대형과 간격을 고릅니다. <b>▶ 앞 컷에서 이동</b>으로 앞 컷 자리에서 걸어가는 모습을 봐요.</li>
+      <li><b>📷 컷 찍기</b> — 찍힌 컷 아래에 장면 내용·대사·큐(조명·음향 메모)를 적습니다. 컷을 누르면 그 무대로 돌아가 고칠 수 있습니다.</li>
+      <li><b>보드 보기</b> — 스토리보드·그림 대본·<b>평면도·위치표</b>(컷마다 누가 어디에 서는지 표)를 인쇄·PDF·이미지로 뽑고, «공유 링크»로 팀원에게 보냅니다. 링크를 연 사람은 같은 무대를 그대로 열어 고칠 수 있습니다.</li>
+    </ol>
+    <p class="sub">단축키: Delete 지우기 · Q/E 돌리기 · ⌘Z 되돌리기 · 작업은 이 브라우저에 자동 저장됩니다.</p>
+    <div class="row end"><button id="helpClose" class="snap">시작하기</button></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<input type="file" id="fileIn" accept=".json,application/json" hidden>
+<script type="module" src="app.js"></script>
+</body>
+</html>
