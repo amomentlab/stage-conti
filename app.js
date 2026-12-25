@@ -243,6 +243,19 @@ const PROPS = {
   blackboard:{ n: '칠판', w: 2.4, d: .5, h: 2, col: '#24452f', rs: 1, build: p => { const g = new THREE.Group(), fr = mat('#a07c58', .7), bh = Math.min(1.2, p.h - .8); g.add(boxM(p.w, bh, .04, mat(p.col, .9), 0, p.h - bh, 0), boxM(p.w + .08, .04, .04, fr, 0, p.h, 0), boxM(p.w + .08, .04, .1, fr, 0, p.h - bh - .04, .02)); for (const x of [-1, 1]) { g.add(boxM(.04, bh + .08, .04, fr, x * (p.w / 2 + .02), p.h - bh - .04, 0), boxM(.05, p.h, .05, fr, x * (p.w / 2 - .1), 0, -.12), boxM(.06, .04, p.d, fr, x * (p.w / 2 - .1), 0, 0)); } return g; } },
   ladder: { n: '사다리', w: .5, d: .8, h: 1.8, col: '#b8a070', build: p => { const g = new THREE.Group(), m = mat(p.col, .7), a = Math.atan2(p.d / 2, p.h), L = p.h / Math.cos(a);
             for (const s of [-1, 1]) { const side = new THREE.Group(); for (const x of [-1, 1]) side.add(boxM(.04, L, .025, m, x * p.w / 2, 0, 0)); if (s > 0) for (let i = 1; i <= 5; i++) side.add(boxM(p.w, .03, .05, m, 0, L * i / 6, .01)); side.rotation.x = -s * a; side.position.z = s * p.d / 2; g.add(side); } g.add(boxM(p.w + .04, .05, .12, m, 0, p.h - .03, 0)); return g; } },
+  /* 소도구(2026-12-25 연출가 요청: 커피컵·화병·스탠드 조명 등) — 탁자·책상 위에 얹는 작은 물건. 크기는 실물 치수(m) 그대로, 크기 슬라이더 없음 */
+  cup:    { n: '커피컵', w: .09, d: .09, h: .1, col: '#f2efe8', build: p => { const g = new THREE.Group(), m = mat(p.col, .35), b = new THREE.Mesh(new THREE.CylinderGeometry(.04, .033, p.h, 20), m); b.position.y = p.h / 2; const c = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, .004, 20), mat('#3b2416', .3)); c.position.y = p.h - .012; const hd = new THREE.Mesh(new THREE.TorusGeometry(.022, .006, 8, 16, Math.PI), m); hd.rotation.z = -Math.PI / 2; hd.position.set(.04, p.h * .5, 0); g.add(b, c, hd); return g; } },
+  vase:   { n: '화병', w: .22, d: .22, h: .55, col: '#2f5f8a', build: p => { const g = new THREE.Group(), vh = p.h * .5, pts = []; for (let i = 0; i <= 12; i++) { const t = i / 12; pts.push(new THREE.Vector2(.045 + .05 * Math.sin(Math.PI * Math.min(1, t * 1.25)) * (t < .85 ? 1 : .3), vh * t)); } g.add(new THREE.Mesh(new THREE.LatheGeometry(pts, 24), mat(p.col, .25)));
+            for (const [a, r, hh, fc] of [[0, .05, .26, '#e04a5a'], [2.1, .06, .22, '#f2d24a'], [4.2, .045, .28, '#f4f0ea'], [1, .02, .3, '#e86a9a']]) { const st = new THREE.Mesh(new THREE.CylinderGeometry(.004, .004, hh, 5), mat('#4f7a3a')); st.position.set(Math.cos(a) * r * .5, vh + hh / 2 - .04, Math.sin(a) * r * .5); st.rotation.set(Math.sin(a) * .25, 0, -Math.cos(a) * .25); const f = new THREE.Mesh(new THREE.IcosahedronGeometry(.032, 0), mat(fc, .8)); f.scale.y = .7; f.position.set(Math.cos(a) * r, vh + hh - .05, Math.sin(a) * r); g.add(st, f); } return g; } },
+  floorlamp:{ n: '스탠드 조명', w: .42, d: .42, h: 1.6, col: '#f3e6c8', build: p => { const g = new THREE.Group(), dk = mat('#2a2a2c', .4), b = new THREE.Mesh(new THREE.CylinderGeometry(.14, .15, .03, 24), dk); b.position.y = .015; const po = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, p.h - .3, 8), dk); po.position.y = (p.h - .3) / 2 + .03;
+            const sh = new THREE.Mesh(new THREE.CylinderGeometry(.13, .21, .3, 24, 1, true), new THREE.MeshStandardMaterial({ color: p.col, emissive: '#ffcf7a', emissiveIntensity: .55, roughness: .9, side: THREE.DoubleSide })); sh.position.y = p.h - .15; const bu = boxM(.06, .08, .06, new THREE.MeshStandardMaterial({ color: '#fff6dc', emissive: '#ffe2a0', emissiveIntensity: 1.2 }), 0, p.h - .25, 0); g.add(b, po, sh, bu); return g; } },
+  desklamp:{ n: '탁상 조명', w: .2, d: .3, h: .45, col: '#2f5f4a', build: p => { const g = new THREE.Group(), m = mat(p.col, .35), b = new THREE.Mesh(new THREE.CylinderGeometry(.08, .09, .025, 20), m); b.position.y = .0125;
+            const rod = (a, c) => { const A = new THREE.Vector3(...a), C = new THREE.Vector3(...c), o = new THREE.Mesh(new THREE.CylinderGeometry(.009, .009, A.distanceTo(C), 8), m); o.position.copy(A).add(C).multiplyScalar(.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), C.clone().sub(A).normalize()); return o; };   /* 막대는 두 점을 잇는다. 원인(첫 렌더): 팔 두 토막이 받침·갓과 떨어져 떠 보였다 */
+            const E = [0, p.h - .1, -.06], H = [0, p.h - .06, .08];
+            const sh = new THREE.Mesh(new THREE.CylinderGeometry(.03, .075, .11, 18, 1, true), new THREE.MeshStandardMaterial({ color: p.col, roughness: .4, side: THREE.DoubleSide })); sh.position.set(0, H[1] - .04, H[2] + .02); sh.rotation.x = .45; const bu = boxM(.035, .03, .035, new THREE.MeshStandardMaterial({ color: '#fff6dc', emissive: '#ffe2a0', emissiveIntensity: 1.2 }), 0, H[1] - .09, H[2] + .04); g.add(b, rod([0, .02, 0], E), rod(E, H), sh, bu); return g; } },
+  books:  { n: '책', w: .26, d: .19, h: .12, col: '#7a1f1f', build: p => { const g = new THREE.Group(); [[p.col, 0, .045, 0], ['#2b4c7e', .1, .04, .012], ['#c9a24a', -.15, .035, -.01]].reduce((y, [c, r, t, ox]) => { const k = boxM(.24, t, .17, mat(c, .8), ox, y, 0); k.rotation.y = r; g.add(k, boxM(.23, t * .8, .005, mat('#f4f0e6', .9), ox, y + t * .1, .086).rotateY(r)); return y + t; }, 0); return g; } },
+  bottle: { n: '병', w: .08, d: .08, h: .3, col: '#2f6b3a', build: p => { const pts = [[.035, 0], [.036, .18], [.03, .21], [.013, .25], [.013, p.h - .01], [.015, p.h]].map(([r, y]) => new THREE.Vector2(r, y)); const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.LatheGeometry(pts, 20), new THREE.MeshStandardMaterial({ color: p.col, roughness: .15, transparent: true, opacity: .85 })), (o => (o.position.y = .1, o))(new THREE.Mesh(new THREE.CylinderGeometry(.0365, .0365, .07, 20, 1, true), mat('#f2ead8', .9)))); return g; } },
+  phone:  { n: '휴대폰', w: .075, d: .155, h: .01, col: '#1a1a1c', build: p => { const g = new THREE.Group(); g.add(boxM(p.w, p.h, p.d, mat(p.col, .3)), boxM(p.w - .008, .001, p.d - .012, new THREE.MeshStandardMaterial({ color: '#16202c', roughness: .1, emissive: '#0c1622' }), 0, p.h, 0)); return g; } },
   tape:   { n: '바닥 표시', w: .45, d: .45, h: 0, col: '#ffd23a', build: p => { const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: p.col }); for (const a of [.785, -.785]) { const t = new THREE.Mesh(new THREE.BoxGeometry(p.w * 1.2, .006, .05), m); t.rotation.y = a; t.position.y = .004; g.add(t); } return g; } },
 };
 const SEATS = new Set(['chair', 'bench', 'sofa', 'bed', 'pyeong', 'box', 'riser', 'stairs', 'table', 'jar', 'tag', 'stool', 'cushion', 'suitcase', 'desk', 'lowtable']);   // 앉는 자세일 때 엉덩이를 받칠 수 있는 것
@@ -399,15 +412,17 @@ function orient(g, d) { const flat = d.type === 'tape'; g.rotation.set(flat ? 0 
    오브제를 낮은 것부터 하나씩 내려놓는다. 놓을 자리 바닥면 3×3 점에서 위→아래로 광선을 쏴, 이미 놓인 오브제 중 가장 높은 면에 얹는다.
    끄는 중인 오브제와 그 위에 쌓인 것은 맨 나중에 놓아 «남의 위로 올라가게» 한다. 원인 기록: 예전 support()는 평대·계단·상자 «면적»만 봐서 상자 위 상자, 탁자 위 소품이 안 됐다 */
 const downRay = new THREE.Raycaster(), DOWN = new THREE.Vector3(0, -1, 0);
-function rayTop(x, z, objs) { downRay.set(V(x, 60, z), DOWN); downRay.far = 120; const h = downRay.intersectObjects(objs, true).find(x => x.object.name !== 'soft');   /* 베개처럼 꺼지는 것은 받침으로 안 센다(검증 A4: 침대 눕기가 베개 높이 .12 떠 있었다) */ if (!h) return null; let o = h.object; while (o && !o.userData.ref) o = o.parent; return { y: h.point.y, id: o?.userData.ref.id }; }
+function rayTop(x, z, objs, maxY = Infinity) { downRay.set(V(x, 60, z), DOWN); downRay.far = 120; const h = downRay.intersectObjects(objs, true).find(x => x.object.name !== 'soft' && x.point.y <= maxY);   /* 베개처럼 꺼지는 것은 받침으로 안 센다(검증 A4: 침대 눕기가 베개 높이 .12 떠 있었다) */ if (!h) return null; let o = h.object; while (o && !o.userData.ref) o = o.parent; return { y: h.point.y, id: o?.userData.ref.id }; }
 const UP = new THREE.Vector3(0, 1, 0);
 function rayBottom(x, z, obj) { downRay.set(V(x, -60, z), UP); downRay.far = 120; const h = downRay.intersectObject(obj, true)[0]; return h ? h.point.y : null; }
 function stackedOn(id) { const out = new Set([id]); for (let grow = true; grow;) { grow = false; for (const p of S.props) if (p.on && out.has(p.on) && !out.has(p.id)) { out.add(p.id); grow = true; } } return out; }
+/* settle 의 상자는 정밀(꼭짓점) 상자로 잰다. 원인(배포 v8d 검증: 비스듬히 멈춘 나무가 0.21~0.32m 떠 있었다): 기울어진 둥근 부품은 대충 상자가 실제보다 아래로 커져 바닥에서 그만큼 띄웠다 */
+const physRest = new Map();   /* 물리로 멈춘 높이(저장 안 함, 옮기면 지움) */
 function settle(last) {
   const k = p => (last?.has(p.id) ? 1e3 : 0) + (p.y || 0), order = [...S.props].sort((a, b) => k(a) - k(b)), done = [];
   for (const d of order) { const o = props.get(d.id); if (!o) continue; orient(o.g, d);
     if (d.type === 'tape') { o.g.position.set(d.x, 0, d.z); o.g.updateMatrixWorld(true); continue; }   /* 물리 뒤에도 기울기만 남기고 높이·받침은 늘 다시 잰다. 원인(검증 A2): phys 표시가 붙으면 받침을 지우거나 옮겨도 공중에 떠 있었다 */
-    o.g.position.set(d.x, 0, d.z); o.g.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(o.g), sx = bb.max.x - bb.min.x, sz = bb.max.z - bb.min.z;
+    o.g.position.set(d.x, 0, d.z); o.g.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(o.g, true), sx = bb.max.x - bb.min.x, sz = bb.max.z - bb.min.z;
     // 점마다 «그 자리 내 아랫면 높이»를 따로 잰다. 원인(실측: 탁자를 작은 상자 위로 끌면 탁자가 상자 위에 올라탔다): 3×3 점이 다리 사이 빈 곳에서도 밑의 상자를 받침으로 셌다
     let lift = -bb.min.y, on = null;
     // 재는 점 = 5×5 격자(아랫면을 밑에서 광선으로) + 실제 꼭짓점을 8×8 칸에 모은 칸별 최저점. 원인(검증 A5): 격자가 의자 다리를 놓쳐 좌판 밑면을 바닥으로 잡아 다리가 탁자를 뚫었다
@@ -416,7 +431,9 @@ function settle(last) {
         for (let i = 0; i < pa.count; i += st) { v.fromBufferAttribute(pa, i).applyMatrix4(m.matrixWorld); const kx = Math.min(7, Math.floor((v.x - bb.min.x) / (sx || 1) * 8)), kz = Math.min(7, Math.floor((v.z - bb.min.z) / (sz || 1) * 8)), key = kx * 8 + kz, b = bins.get(key);
           if (!b || v.y < b[2]) bins.set(key, [v.x, v.z, v.y]); } });
       for (const b of bins.values()) cols.push(b); }
-    for (const [x, z, mine] of cols) { const h = rayTop(x, z, done); if (h && h.y - mine > lift) { lift = h.y - mine; on = h.id; } }
+    /* 물리로 멈춘 자리는 «내 밑면보다 위에 있는 면»을 받침으로 안 센다. 원인(v9 검증 H1): 물리 중 쓰러진 문이 피아노 위로 기울어 있었는데, 다시 잴 때 그 문 윗면을 받침으로 잡아 피아노를 1.15m 띄웠다. 끌어다 놓은 것(자리·각도가 바뀐 것)은 예전처럼 위에서 내려 잰다 */
+    const pr = physRest.get(d.id), keep = pr && pr.x === d.x && pr.z === d.z && pr.rx === d.rx && pr.ry === d.ry && pr.rz === d.rz; if (pr && !keep) physRest.delete(d.id);
+    for (const [x, z, mine] of cols) { const h = rayTop(x, z, done, keep ? mine + pr.y + .05 : Infinity); if (h && h.y - mine > lift) { lift = h.y - mine; on = h.id; } }
     d.y = r3(lift); d.on = on || undefined; o.g.position.y = d.y; o.g.updateMatrixWorld(true); if (!d.hide) done.push(o.g); }
 }
 // 배우가 설 높이: «올라설 수 있음» 오브제의 실제 윗면(쌓인 것 포함)
@@ -629,7 +646,7 @@ async function runPhysics() {
       for (const { o, b, com } of L) { o.g.quaternion.set(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w); o.g.position.set(b.position.x, b.position.y, b.position.z).sub(com.clone().applyQuaternion(o.g.quaternion)); }
       updSel(); if (t > 5 || (t > .3 && L.every(x => x.b.sleepState === C.Body.SLEEPING))) res(); else requestAnimationFrame(step); }; requestAnimationFrame(step); });
   const e = new THREE.Euler();
-  for (const { d, o } of L) { e.setFromQuaternion(o.g.quaternion, 'YXZ'); Object.assign(d, { x: r3(o.g.position.x), y: r3(o.g.position.y), z: r3(o.g.position.z), rx: Math.round(e.x / DEG * 10) / 10, ry: Math.round(e.y / DEG * 10) / 10, rz: Math.round(e.z / DEG * 10) / 10 }); delete d.on; delete d.phys; }
+  for (const { d, o } of L) { e.setFromQuaternion(o.g.quaternion, 'YXZ'); Object.assign(d, { x: r3(o.g.position.x), y: r3(o.g.position.y), z: r3(o.g.position.z), rx: Math.round(e.x / DEG * 10) / 10, ry: Math.round(e.y / DEG * 10) / 10, rz: Math.round(e.z / DEG * 10) / 10 }); delete d.on; delete d.phys; physRest.set(d.id, { x: d.x, z: d.z, rx: d.rx, ry: d.ry, rz: d.rz, y: d.y }); }
   physOn = false; replaceAll(); renderPanel(); after(); toast('물리 적용 끝 — 떨어진 자리와 기울기가 저장됐어요');
 }
 window.__phys = runPhysics;
@@ -816,7 +833,7 @@ $('#clearAll').onclick = async () => {
 $('#addBtns').innerHTML = Object.entries(AGES).map(([k, a]) => `<button data-add="m" data-age="${k}">${a.n} 남</button><button data-add="f" data-age="${k}">${a.n} 여</button>`).join('');
 $$('[data-add]').forEach(b => b.onclick = () => addActor(b.dataset.add, null, b.dataset.age));
 /* 오브제가 44종이 되어 한 덩어리로는 못 찾는다 → 대본에 나오는 장소 기준 4묶음 */
-const PCATS = [['가구', 'chair stool cushion bench sofa bed pyeong table desk roundtable lowtable wardrobe shelf'], ['집 · 생활', 'door window fridge counter tv piano mirror coatrack rug plant suitcase trash box jar'], ['거리 · 바깥', 'tree streetlamp busstop fence lantern pillar'], ['무대 · 학교', 'riser stairs screen curtain scr mic lamp podium blackboard ladder tag tape']];
+const PCATS = [['소도구', 'cup vase floorlamp desklamp books bottle phone'], ['가구', 'chair stool cushion bench sofa bed pyeong table desk roundtable lowtable wardrobe shelf'], ['집 · 생활', 'door window fridge counter tv piano mirror coatrack rug plant suitcase trash box jar'], ['거리 · 바깥', 'tree streetlamp busstop fence lantern pillar'], ['무대 · 학교', 'riser stairs screen curtain scr mic lamp podium blackboard ladder tag tape']];
 { const seen = new Set(); $('#propBtns').innerHTML = PCATS.map(([c, ks]) => `<div class="pcat">${c}</div>` + ks.split(' ').filter(k => PROPS[k]).map(k => (seen.add(k), `<button data-prop="${k}">${PROPS[k].n}</button>`)).join('')).join('') + Object.keys(PROPS).filter(k => !seen.has(k)).map(k => `<button data-prop="${k}">${PROPS[k].n}</button>`).join(''); }
 $('#propBtns').onclick = e => { const b = e.target.closest('[data-prop]'); if (b) addProp(b.dataset.prop); };
 $('#lightBtns').innerHTML = Object.entries(LIGHTS).map(([k, n]) => `<button data-light="${k}">${n}</button>`).join('');
